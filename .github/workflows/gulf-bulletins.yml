@@ -2,9 +2,8 @@ name: Gulf weather bulletins
 
 on:
   schedule:
-    # 02:00 UTC = 05:00 Riyadh/Kuwait. Add more lines for more daily runs.
-    - cron: "0 2 * * *"
-  workflow_dispatch: {}   # lets you run it by hand from the GitHub mobile app
+    - cron: "0 2 * * *"   # 05:00 Riyadh time
+  workflow_dispatch: {}
 
 permissions:
   contents: read
@@ -23,18 +22,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-          cache: pip
-      # Only the lightweight packages are needed for the gulf command (no WRF stack).
-      - run: pip install requests openai markdown
+      - run: pip install requests markdown
       - name: Generate bulletins
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           OPEN_METEO_API_KEY: ${{ secrets.OPEN_METEO_API_KEY }}
-        run: |
-          python cloudia.py --config config.ci.json --run-id latest gulf \
-            --city qaisumah jubail kuwait --days 3 --language ar
-      - name: Build site
-        run: python scripts/build_site.py --outputs out/runs/latest/outputs --site site
+        run: python gulf_bulletin.py --city qaisumah jubail kuwait --days 3 --site site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
